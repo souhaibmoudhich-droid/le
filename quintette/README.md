@@ -9,7 +9,8 @@ Jeu de mots en français : trouvez le mot de 5 lettres en 6 essais.
 Ouvrez `index.html` dans un navigateur : tout tient dans ce fichier, sans serveur ni connexion
 (seule la police Rubik vient de Google Fonts).
 
-- 6 092 mots de 5 lettres acceptés comme essais, 1 643 mots courants à deviner.
+- N'importe quelles 5 lettres sont acceptées comme essai, même si ce n'est pas un vrai mot.
+- 1 643 mots courants à deviner.
 - Les accents ne comptent pas (É, È, Ê se tapent E ; Ç se tape C).
 - **Mot du jour** (le même pour tout le monde, change à minuit) et **partie libre** (illimitée).
 - Clavier AZERTY à l'écran et clavier physique, mode difficile, statistiques et séries,
