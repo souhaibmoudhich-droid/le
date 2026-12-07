@@ -73,9 +73,6 @@ dialog::backdrop{background:rgba(4,9,38,.6)}
 .ex .tile{box-shadow:inset 0 0 0 2px var(--tile-line),0 3px 0 var(--tile-edge)}
 .ex .tile[data-s]{box-shadow:none}
 .note{font-size:14px;color:var(--muted)}
-.chk{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:16px;cursor:pointer}
-.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok);flex:none}
-.chk b{display:block;font-weight:500}
 .btn{height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--accent);color:light-dark(#fff,#0d1540);font-size:16px;font-weight:500;cursor:pointer}
 .btn.alt{background:none;color:var(--card-ink);box-shadow:inset 0 0 0 2px var(--line)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -123,12 +120,12 @@ a{color:var(--accent);font-weight:500}
   <button class="x" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2 id="hHelp">Comment jouer</h2>
   <p>Trouvez le mot de 5 lettres en 6 essais. Chaque essai doit être un mot français qui existe. Après chaque essai, la couleur des tuiles vous guide.</p>
+  <p>Vous pouvez essayer n'importe quel mot qui existe, même s'il n'utilise pas les lettres déjà trouvées ou les met ailleurs : pratique pour découvrir d'autres lettres.</p>
   <div class="ex" id="ex1"></div><p>Le <b>T</b> est dans le mot, à la bonne place : <b>vert</b>.</p>
   <div class="ex" id="ex2"></div><p>Le <b>R</b> est dans le mot, mais à une autre place : <b>jaune</b>.</p>
   <div class="ex" id="ex3"></div><p>Le <b>U</b> n'est pas dans le mot : il reste <b>gris</b>.</p>
   <p class="note">Les accents ne comptent pas : tapez E pour É, È ou Ê, et C pour Ç. Une lettre en double dans votre essai ne se colore qu'autant de fois qu'elle figure dans le mot.</p>
   <p class="note">Mot du jour : le même mot pour tout le monde, un nouveau chaque jour à minuit. Partie libre : autant de mots que vous voulez. <span id="counts"></span></p>
-  <label class="chk"><input type="checkbox" id="hard"><span><b>Mode difficile</b><span class="note">Chaque lettre verte ou jaune trouvée doit être réutilisée dans les essais suivants.</span></span></label>
   <div class="acts"><button class="btn" id="bPlay" autofocus>Jouer</button></div>
 </div></dialog>
 
@@ -178,7 +175,7 @@ const $ = id => document.getElementById(id);
 function load(data) {
   let s = data;
   if (!s) try { s = JSON.parse(localStorage.getItem(LS)); } catch (e) { s = null; }
-  const f = { mode: 'daily', hard: false, help: false, daily: { ...blankGame(), day: dayNum() }, free: { ...blankGame(), idx: randIdx() }, stats: { daily: blankStats(), free: blankStats() } };
+  const f = { mode: 'daily', help: false, daily: { ...blankGame(), day: dayNum() }, free: { ...blankGame(), idx: randIdx() }, stats: { daily: blankStats(), free: blankStats() } };
   if (s && s.daily && s.free && s.stats) {
     Object.assign(f, s);
     if (!(f.free.idx >= 0 && f.free.idx < SOL.length)) f.free = { ...blankGame(), idx: randIdx() };
@@ -265,19 +262,6 @@ function shake() {
   row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
 }
 
-function hardCheck(G) {
-  const ans = answer(), need = {};
-  for (const w of G.guesses) {
-    const res = score(w, ans), cnt = {};
-    for (let i = 0; i < 5; i++) {
-      if (res[i] === 'c' && G.cur[i] !== w[i]) return `La ${i + 1}${i ? 'e' : 're'} lettre doit être ${w[i]}`;
-      if (res[i] !== 'a') cnt[w[i]] = (cnt[w[i]] || 0) + 1;
-    }
-    for (const L in cnt) need[L] = Math.max(need[L] || 0, cnt[L]);
-  }
-  for (const L in need) if ([...G.cur].filter(c => c === L).length < need[L]) return `Le mot doit contenir ${L}`;
-  return '';
-}
 function record(won, n) {
   const st = S.stats[S.mode];
   st.played++;
@@ -295,7 +279,6 @@ function submit() {
   if (G.done || busy) return;
   if (G.cur.length < 5) { shake(); return toast('Il manque des lettres'); }
   if (!VALID.has(G.cur)) { shake(); return toast('Ce mot n\'est pas dans le dictionnaire'); }
-  if (S.hard) { const m = hardCheck(G); if (m) { shake(); return toast(m); } }
   G.guesses.push(G.cur); G.cur = '';
   const won = G.guesses.at(-1) === answer();
   if (won || G.guesses.length === 6) { G.done = true; G.won = won; record(won, G.guesses.length); }
@@ -360,7 +343,7 @@ function openStats() {
 function shareText() {
   const G = g(), ans = answer(), em = { c: '🟩', p: '🟨', a: '⬜' };
   const head = S.mode === 'daily' ? `Quintette n° ${S.daily.day + 1}` : 'Quintette, partie libre';
-  return `${head} ${G.won ? G.guesses.length : 'X'}/6${S.hard ? '*' : ''}\n` + G.guesses.map(w => score(w, ans).map(s => em[s]).join('')).join('\n');
+  return `${head} ${G.won ? G.guesses.length : 'X'}/6\n` + G.guesses.map(w => score(w, ans).map(s => em[s]).join('')).join('\n');
 }
 function newFree() {
   S.mode = 'free';
@@ -375,7 +358,6 @@ function start(data) {
   $('counts').textContent = `${nf(SOL.length)} mots à deviner, ${nf(VALID.size)} mots acceptés.`;
   const ex = (w, i, s) => [...w].map((c, j) => `<div class="tile"${j === i ? ` data-s="${s}"` : ''}>${c}</div>`).join('');
   $('ex1').innerHTML = ex('TABLE', 0, 'c'); $('ex2').innerHTML = ex('PORTE', 2, 'p'); $('ex3').innerHTML = ex('VIRUS', 3, 'a');
-  $('hard').checked = S.hard;
   if (!S.help) { S.help = true; save(); $('dHelp').showModal(); }
   else if (g().done) openStats();
 }
@@ -402,11 +384,6 @@ $('bCopy').onclick = () => {
   const txt = shareText();
   const fallback = () => { const a = $('share'); a.value = txt; a.hidden = false; a.select(); toast('Copie refusée : sélectionnez le texte ci-dessous'); };
   try { navigator.clipboard.writeText(txt).then(() => toast('Résultat copié'), fallback); } catch (e) { fallback(); }
-};
-$('hard').onchange = e => {
-  const G = g();
-  if (e.target.checked && G.guesses.length && !G.done) { e.target.checked = false; return toast('Le mode difficile s\'active en début de partie'); }
-  S.hard = e.target.checked; save();
 };
 document.querySelectorAll('dialog').forEach(d => {
   d.querySelector('.x').onclick = () => d.close();
