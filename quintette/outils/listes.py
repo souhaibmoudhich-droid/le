@@ -2,8 +2,8 @@
 
 Prérequis :  pip install wordfreq simplemma   et le paquet Debian « wfrench »
 (/usr/share/dict/french). Lancer :  python listes.py
-Tout essai de 5 lettres est accepté, même s'il n'est pas un vrai mot.
-Mots à deviner : formes de base (lemmes) assez fréquentes, sans anglicismes,
+- mots acceptés : tous les mots de 5 lettres du dictionnaire (accents retirés) ;
+- mots à deviner : formes de base (lemmes) assez fréquentes, sans anglicismes,
   noms propres, participes ni mots grossiers.
 """
 import json, re, unicodedata, pathlib
@@ -22,7 +22,7 @@ def sans_accents(w):
     w = w.replace('œ', 'oe').replace('æ', 'ae')
     return ''.join(c for c in unicodedata.normalize('NFD', w) if unicodedata.category(c) != 'Mn')
 
-tous, exacts = set(), set()
+tous, exacts, valides = set(), set(), set()
 for ligne in open(DICO, encoding='utf-8'):
     w = ligne.strip()
     if not w or w != w.lower() or not lettres.fullmatch(w):
@@ -31,6 +31,7 @@ for ligne in open(DICO, encoding='utf-8'):
     s = sans_accents(w)
     if len(s) == 5 and s.isascii():
         exacts.add(w)
+        valides.add(s.upper())
 
 def garder(w):
     if w in EXCLUS or simplemma.lemmatize(w, lang='fr') != w:
@@ -58,9 +59,9 @@ for w in wordfreq.top_n_list('fr', 300000):
         solutions.append(w)
 
 ligne = ('/*MOTS*/const SOLUTIONS=' + json.dumps(' '.join(solutions), ensure_ascii=False)
-         + ';/*FIN*/')
+         + ';const VALIDES=' + json.dumps(''.join(sorted(valides))) + ';/*FIN*/')
 page = pathlib.Path(__file__).resolve().parent.parent / 'index.html'
 html = page.read_text(encoding='utf-8')
 html = re.sub(r'/\*MOTS\*/.*?/\*FIN\*/', lambda m: ligne, html, flags=re.S)
 page.write_text(html, encoding='utf-8')
-print(f'{len(solutions)} mots à deviner')
+print(f'{len(solutions)} mots à deviner, {len(valides)} mots acceptés')
